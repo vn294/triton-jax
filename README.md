@@ -9,8 +9,8 @@ step is pure `jnp`, one `jax.grad` through the whole run gives:
 - **calibration** of microphysics parameters against observations,
 - **training** of learned closures (e.g. sub-grid updraft for nucleation).
 
-Status: skeleton. Runs on synthetic forcing; ERA5 loading is written but
-untested.
+Status: skeleton. Runs on synthetic forcing; the ERA5 adapter is written but
+not yet tested against the live store.
 
 ## Structure
 
@@ -18,7 +18,7 @@ The time step mirrors the design board:
 
 | Stage | Module | What it does |
 |---|---|---|
-| 1. Host forcing | `host.py` | ERA5 / synthetic fields, time interpolation |
+| 1. Host forcing | `hosts.py`, `host.py` | Host adapters (ERA5, synthetic, ...), regridding, time interpolation |
 | 2. Advection | `advect.py` | MUSCL + minmod, upwind fluxes, SSP-RK3 on lon-lat-p |
 | 3. Sedimentation | `sediment.py` | Implicit upwind fall of qi and Ni |
 | 4. Ice microphysics | `micro.py` | Homogeneous freezing, deposition/sublimation, Ni loss |
@@ -28,6 +28,24 @@ The time step mirrors the design board:
 | Obs, loss, gradients | `loss.py` | Observation operator, 4DVAR and parameter gradients |
 
 State is `(qv, qi, ni)` on `(nz, ny, nx)` arrays, pressure levels top to bottom.
+
+## Host models
+
+TRITON is host-agnostic: it only sees a `Forcing` (u, v, omega, T, host q,
+source mask) on its own grid. Each host model gets an adapter in `hosts.py`:
+
+```python
+from triton_jax import get_host, regional_grid
+grid = regional_grid()
+forcing = get_host("era5").load(grid, "2024-01-10", "2024-01-12")  # hourly
+```
+
+To add a host (IFS forecasts, ICON, UM, NeuralGCM output, ...), subclass
+`XarrayHost`, implement `open()` to return a Dataset with standard names
+(`u, v, T, q`, and `omega` in Pa/s or `w` in m/s), and decorate it with
+`@register_host("name")`. Pressure-level and model-level hosts are both
+handled: give a 3-D `pressure` field for model levels and columns are
+interpolated in log(p). The model core does not change.
 
 ## Quick start
 

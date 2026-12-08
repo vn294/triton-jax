@@ -11,13 +11,13 @@ import jax.numpy as jnp
 from triton_jax import ModelParams, State, default_micro_params, regional_grid, run
 from triton_jax.advect import max_courant
 from triton_jax.closures import SigmaW, constant_sigma_w
-from triton_jax.host import synthetic_jet
+from triton_jax.hosts import get_host
 from triton_jax.loss import Observations, fourdvar_gradient, param_gradient
 
 grid = regional_grid(nx=48, ny=20, nz=12)
 dt = 300.0  # s
 nt = 72  # 6 hours
-forcing = synthetic_jet(grid, nt)
+forcing = get_host("synthetic", nt=nt).load(grid)  # swap for "era5"
 print(f"max Courant number: {float(max_courant(forcing.u[0], forcing.v[0], forcing.omega[0], grid, dt)):.2f}")
 
 state0 = State(qv=forcing.qv_host[0], qi=jnp.zeros(grid.shape), ni=jnp.zeros(grid.shape))

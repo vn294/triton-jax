@@ -13,10 +13,12 @@ dependencies = [
     "equinox>=0.11",
     "optax>=0.2",
     "numpy",
+    "xarray",
+    "scipy",
 ]
 
 [project.optional-dependencies]
-era5 = ["xarray", "zarr", "gcsfs"]
+era5 = ["zarr", "gcsfs"]
 dev = ["pytest"]
 
 [tool.hatch.build.targets.wheel]
